@@ -210,20 +210,23 @@ def make_llm(
     if track_cost:
         callbacks.append(CostCallback(model))
 
-    # # Custom OpenAI-compatible endpoint (LiteLLM, vLLM, Ollama, etc.) - currently not used
-    # custom_base_url = os.environ.get("CUSTOM_MODEL_BASE_URL", "")
-    # custom_api_key = os.environ.get("CUSTOM_MODEL_API_KEY", "EMPTY")
-    # if custom_base_url:
-    #     from langchain_openai import ChatOpenAI
-    #     return ChatOpenAI(
-    #         model=model,
-    #         base_url=custom_base_url,
-    #         api_key=custom_api_key if custom_api_key else "EMPTY",
-    #         callbacks=callbacks,
-    #         temperature=temperature,
-    #         streaming=streaming,
-    #         **kwargs
-    #     )
+    # Custom OpenAI-compatible endpoint (LiteLLM, vLLM, gateways, etc.).
+    # OmniSpatial gateway patch: enabled (was commented out upstream); stop sequences added to match the
+    # other branches, because the agent protocol relies on </act> and </conclude>.
+    custom_base_url = os.environ.get("CUSTOM_MODEL_BASE_URL", "")
+    custom_api_key = os.environ.get("CUSTOM_MODEL_API_KEY", "EMPTY")
+    if custom_base_url:
+        from langchain_openai import ChatOpenAI
+        return ChatOpenAI(
+            model=model,
+            base_url=custom_base_url,
+            api_key=custom_api_key if custom_api_key else "EMPTY",
+            callbacks=callbacks,
+            temperature=temperature,
+            streaming=streaming,
+            stop=kwargs.pop("stop_sequences", DEFAULT_STOP_SEQUENCES),
+            **kwargs
+        )
 
     # Google Gemini (using OpenAI-compatible endpoint for consistent response format)
     if "gemini" in model:
